@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sales Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f0f13;color:#e8e8f0;font-family:'Segoe UI',sans-serif;min-height:100vh}
+header{background:#1a1a2e;padding:20px 32px;border-bottom:1px solid #2a2a35;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:1.4rem;font-weight:700;color:#00e5a0}
+header span{font-size:.85rem;color:#6b6b80}
+.container{padding:32px;max-width:1200px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:32px}
+.card{background:#18181f;border:1px solid #2a2a35;border-radius:10px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:#00e5a0}
+.card .label{font-size:.75rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.card .value{font-size:1.8rem;font-weight:700;color:#00e5a0}
+.card .sub{font-size:.8rem;color:#6b6b80;margin-top:4px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
+.chart-box{background:#18181f;border:1px solid #2a2a35;border-radius:10px;padding:20px}
+.chart-box h2{font-size:.95rem;font-weight:700;margin-bottom:16px;color:#e8e8f0}
+.form-box{background:#18181f;border:1px solid #2a2a35;border-radius:10px;padding:24px;margin-bottom:32px}
+.form-box h2{font-size:.95rem;font-weight:700;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.form-grid input,.form-grid select{background:#0f0f13;border:1px solid #2a2a35;border-radius:6px;padding:10px 12px;color:#e8e8f0;font-size:.88rem;outline:none;width:100%;transition:border-color .2s}
+.form-grid input:focus,.form-grid select:focus{border-color:#00e5a0}
+.btn{background:#00e5a0;color:#0f0f13;border:none;padding:10px 24px;border-radius:6px;font-weight:700;cursor:pointer;font-size:.88rem;transition:background .2s;margin-top:12px}
+.btn:hover{background:#00ffb3}
+.table-box{background:#18181f;border:1px solid #2a2a35;border-radius:10px;overflow:hidden}
+.table-box h2{font-size:.95rem;font-weight:700;padding:20px;border-bottom:1px solid #2a2a35}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 20px;text-align:left;font-size:.85rem}
+th{color:#6b6b80;text-transform:uppercase;font-size:.72rem;letter-spacing:.08em;border-bottom:1px solid #2a2a35}
+tr:hover td{background:#1f1f28}
+.badge{padding:3px 10px;border-radius:12px;font-size:.72rem;font-weight:700}
+.badge-eletro{background:rgba(0,229,160,.1);color:#00e5a0}
+.badge-info{background:rgba(124,111,255,.1);color:#7c6fff}
+.badge-roupa{background:rgba(255,107,107,.1);color:#ff6b6b}
+.badge-default{background:rgba(180,180,180,.1);color:#b3b3b3}
+.delete-btn{background:none;border:none;color:#ff6b6b;cursor:pointer;font-size:.8rem;padding:4px 8px;border-radius:4px;transition:background .2s}
+.delete-btn:hover{background:rgba(255,107,107,.1)}
+@media(max-width:768px){.charts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Sales Dashboard</h1>
+  <span id="last-update">Carregando...</span>
+</header>
+<div class="container">
+  <div class="cards">
+    <div class="card"><div class="label">Total de Vendas</div><div class="value" id="c-sales">—</div><div class="sub">registros</div></div>
+    <div class="card"><div class="label">Receita Total</div><div class="value" id="c-revenue">—</div><div class="sub">R$</div></div>
+    <div class="card"><div class="label">Qtd. Itens</div><div class="value" id="c-qty">—</div><div class="sub">unidades</div></div>
+    <div class="card"><div class="label">Ticket Médio</div><div class="value" id="c-ticket">—</div><div class="sub">por venda</div></div>
+  </div>
+  <div class="charts">
+    <div class="chart-box"><h2>Receita por Categoria</h2><canvas id="cat-chart"></canvas></div>
+    <div class="chart-box"><h2>Receita por Data</h2><canvas id="date-chart"></canvas></div>
+  </div>
+  <div class="form-box">
+    <h2>➕ Nova Venda</h2>
+    <div class="form-grid">
+      <input id="f-product" placeholder="Produto"/>
+      <select id="f-category">
+        <option value="">Categoria</option>
+        <option>Eletrônicos</option>
+        <option>Roupas</option>
+        <option>Informática</option>
+        <option>Casa</option>
+        <option>Outros</option>
+      </select>
+      <input id="f-amount" type="number" placeholder="Valor (R$)"/>
+      <input id="f-qty" type="number" placeholder="Quantidade"/>
+      <input id="f-date" type="date"/>
+    </div>
+    <button class="btn" onclick="addSale()">Adicionar Venda</button>
+  </div>
+  <div class="table-box">
+    <h2>📋 Vendas Recentes</h2>
+    <table>
+      <thead><tr><th>#</th><th>Produto</th><th>Categoria</th><th>Valor</th><th>Qtd</th><th>Data</th><th></th></tr></thead>
+      <tbody id="sales-table"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+const API='http://localhost:8082/api/sales';
+let catChart,dateChart;
+async function load(){
+  try{
+    const[sales,summary,byCategory,byDate]=await Promise.all([
+      fetch(API).then(r=>r.json()),
+      fetch(API+'/summary').then(r=>r.json()),
+      fetch(API+'/by-category').then(r=>r.json()),
+      fetch(API+'/by-date').then(r=>r.json()),
+    ]);
+    updateCards(summary);
+    updateTable(sales);
+    updateCatChart(byCategory);
+    updateDateChart(byDate);
+    document.getElementById('last-update').textContent='Atualizado: '+new Date().toLocaleTimeString();
+  }catch(e){console.error(e)}
+}
+function updateCards(s){
+  document.getElementById('c-sales').textContent=s.totalSales;
+  document.getElementById('c-revenue').textContent='R$ '+s.totalRevenue.toFixed(2);
+  document.getElementById('c-qty').textContent=s.totalQuantity;
+  document.getElementById('c-ticket').textContent='R$ '+s.averageTicket.toFixed(2);
+}
+function getBadge(cat){
+  const map={'Eletrônicos':'badge-eletro','Informática':'badge-info','Roupas':'badge-roupa'};
+  return map[cat]||'badge-default';
+}
+function updateTable(sales){
+  document.getElementById('sales-table').innerHTML=sales.map(s=>`
+    <tr>
+      <td>#${s.id}</td><td>${s.product}</td>
+      <td><span class="badge ${getBadge(s.category)}">${s.category}</span></td>
+      <td>R$ ${s.amount.toFixed(2)}</td><td>${s.quantity}</td><td>${s.date}</td>
+      <td><button class="delete-btn" onclick="deleteSale(${s.id})">🗑</button></td>
+    </tr>`).join('');
+}
+function updateCatChart(data){
+  if(catChart)catChart.destroy();
+  catChart=new Chart(document.getElementById('cat-chart'),{
+    type:'doughnut',
+    data:{labels:data.map(d=>d.category),datasets:[{data:data.map(d=>d.total),backgroundColor:['#00e5a0','#7c6fff','#ff6b6b','#ffd080','#61dafb']}]},
+    options:{plugins:{legend:{labels:{color:'#e8e8f0'}}}}
+  });
+}
+function updateDateChart(data){
+  if(dateChart)dateChart.destroy();
+  dateChart=new Chart(document.getElementById('date-chart'),{
+    type:'line',
+    data:{labels:data.map(d=>d.date),datasets:[{label:'Receita',data:data.map(d=>d.total),borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,.1)',tension:.4,fill:true}]},
+    options:{plugins:{legend:{labels:{color:'#e8e8f0'}}},scales:{x:{ticks:{color:'#6b6b80'}},y:{ticks:{color:'#6b6b80'}}}}
+  });
+}
+async function addSale(){
+  const product=document.getElementById('f-product').value;
+  const category=document.getElementById('f-category').value;
+  const amount=parseFloat(document.getElementById('f-amount').value);
+  const quantity=parseInt(document.getElementById('f-qty').value);
+  const date=document.getElementById('f-date').value;
+  if(!product||!category||!amount||!quantity||!date){alert('Preencha todos os campos!');return;}
+  await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product,category,amount,quantity,date})});
+  document.getElementById('f-product').value='';
+  document.getElementById('f-amount').value='';
+  document.getElementById('f-qty').value='';
+  load();
+}
+async function deleteSale(id){
+  await fetch(API+'/'+id,{method:'DELETE'});
+  load();
+}
+load();
+setInterval(load,30000);
+</script>
+</body>
+</html>
